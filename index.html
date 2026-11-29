@@ -6,6 +6,8 @@
 <title>Daybook</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1F6F6B" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=Figtree:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#F0F3EF;--surface:#FFFFFF;--ink:#16221F;--muted:#5B6A66;--line:#D6DDD8;--accent:#1F6F6B;--accent-ink:#FFFFFF;--soft:#DCEBE8;--danger:#B3372E;
@@ -537,6 +539,11 @@ $("#place").addEventListener("keydown",function(e){if(e.key==="Enter"){e.prevent
 $("#impf").addEventListener("change",function(e){importFiles([].slice.call(e.target.files));e.target.value=""});
 load();render();idbLoad().then(function(){norm();render();initSync()});
 })();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
 </script>
 </body>
 </html>
