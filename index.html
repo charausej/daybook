@@ -110,6 +110,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .res{text-align:left;padding:9px 12px;border:1px solid var(--line);background:var(--surface);border-radius:10px;font-size:14px}
 .res:hover{border-color:var(--accent)}
 .sync .link{font-size:12px;padding:0 0 0 8px}
+.morewrap{text-align:center;margin:24px 0 8px}
 </style>
 </head>
 <body>
@@ -164,8 +165,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function(){
-var KEY="daybook-v2", OLDKEY="daybook-v1", PKEY="daybook-photos", MOODS=["😞","😕","😐","🙂","😄"], MN=["Rough","Low","Okay","Good","Great"];
-var S={entries:[],view:"timeline",q:"",favOnly:false,cal:new Date(),sel:null,edit:null,mood:null,fav:false,tomb:[],photos:[],mapSel:null,mv:null};
+var KEY="daybook-v2", OLDKEY="daybook-v1", PKEY="daybook-photos", PAGE=50, MOODS=["😞","😕","😐","🙂","😄"], MN=["Rough","Low","Okay","Good","Great"];
+var S={entries:[],view:"timeline",q:"",favOnly:false,cal:new Date(),sel:null,edit:null,mood:null,fav:false,tomb:[],photos:[],mapSel:null,mv:null,limit:PAGE};
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function pad(n){return String(n).padStart(2,"0")}
@@ -204,13 +205,14 @@ function empty(){
   return '<div class="empty"><b>'+(S.entries.length?"No matching entries":"Your journal is empty")+'</b>'+(S.entries.length?"Try a different search or turn off the favorites filter.":"Select New entry to write your first one.")+'</div>';
 }
 function timeline(){
-  var list=filtered();if(!list.length)return empty();
-  var out="",last="";
+  var all=filtered();if(!all.length)return empty();
+  var list=all.slice(0,S.limit),out="",last="";
   list.forEach(function(e){
     var m=fmtDay(e.date,{month:"long",year:"numeric"});
     if(m!==last){out+='<div class="month">'+m+'</div>';last=m}
     out+=card(e);
   });
+  if(all.length>S.limit)out+='<div class="morewrap"><button class="btn" id="more">Show more entries ('+(all.length-S.limit)+' remaining)</button></div>';
   return out;
 }
 function calendar(){
@@ -270,10 +272,11 @@ function saveEntry(){
 }
 document.addEventListener("click",function(ev){
   var t=ev.target.closest("button");if(!t)return;
-  if(t.id==="tab-timeline"){S.view="timeline";render()}
+  if(t.id==="tab-timeline"){S.view="timeline";S.limit=PAGE;render()}
   else if(t.id==="tab-calendar"){S.view="calendar";if(!S.sel)S.sel=iso(new Date());render()}
   else if(t.id==="tab-map"){S.view="map";S.mv=null;render()}
-  else if(t.id==="favf"){S.favOnly=!S.favOnly;render()}
+  else if(t.id==="favf"){S.favOnly=!S.favOnly;S.limit=PAGE;render()}
+  else if(t.id==="more"){S.limit+=PAGE;render()}
   else if(t.id==="addph"){$("#file").click()}
   else if(t.id==="imp"){$("#impf").click()}
   else if(t.id==="gd"){gdClick()}
@@ -299,7 +302,8 @@ document.addEventListener("click",function(ev){
 });
 $("#scrim").addEventListener("mousedown",function(e){if(e.target.id==="scrim")closeEditor()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeEditor()});
-$("#q").addEventListener("input",function(e){S.q=e.target.value;S.view="timeline";render()});
+var qt=null;
+$("#q").addEventListener("input",function(e){var v=e.target.value;clearTimeout(qt);qt=setTimeout(function(){S.q=v;S.view="timeline";S.limit=PAGE;render()},150)});
 var AS=true,COL=null,remote={};
 function setSync(k){var m={off:"Saved in this browser",wait:"Connecting to cloud sync…",ok:"Synced to your account",err:"Sync problem. Changes are kept on this device."};$("#sync").textContent=(k==="ok"?"☁ ":"")+m[k]}
 var P={},GD={cid:"",tok:"",exp:0,tc:null,cb:null,busy:false,last:null,err:false,t:null};
@@ -538,12 +542,8 @@ $("#lb").addEventListener("click",function(){$("#lb").classList.remove("open")})
 $("#place").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();findPlace()}});
 $("#impf").addEventListener("change",function(e){importFiles([].slice.call(e.target.files));e.target.value=""});
 load();render();idbLoad().then(function(){norm();render();initSync()});
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js")}
 })();
-</script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
 </script>
 </body>
 </html>
