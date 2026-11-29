@@ -1,4 +1,4 @@
-const CACHE = 'daybook-v1';
+const CACHE = 'daybook-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon.ico'];
 
 self.addEventListener('install', e => {
