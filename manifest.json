@@ -1,6 +1,6 @@
 {
-  "name": "Daybook",
-  "short_name": "Daybook",
+  "name": "DayBook",
+  "short_name": "DayBook",
   "description": "Personal daily journal with timeline, calendar, map, and Google Drive sync.",
   "start_url": "/daybook/",
   "scope": "/daybook/",
