@@ -457,8 +457,8 @@ async function importFiles(files){
   var fresh=items.filter(function(x){var id="j"+x.id;if(have[id]||seen[id])return false;seen[id]=1;return true});
   var pm=0,pl=0;fresh.forEach(function(x){(x.photos||[]).forEach(function(n){if(imgs[n])pm++;else pl++})});
   gdUI();
-  if(!fresh.length){alert("Nothing new to import. "+items.length+" entries were found and all are already in Daybook"+(bad?" ("+bad+" files skipped)":"")+".");return}
-  if(!confirm("Found "+items.length+" entries: "+fresh.length+" new, "+(items.length-fresh.length)+" already in Daybook"+(bad?", "+bad+" files skipped":"")+". "+pm+" photos matched"+(pl?", "+pl+" not selected":"")+".\n\nImport the new entries?"))return;
+  if(!fresh.length){alert("Nothing new to import. "+items.length+" entries were found and all are already in DayBook"+(bad?" ("+bad+" files skipped)":"")+".");return}
+  if(!confirm("Found "+items.length+" entries: "+fresh.length+" new, "+(items.length-fresh.length)+" already in DayBook"+(bad?", "+bad+" files skipped":"")+". "+pm+" photos matched"+(pl?", "+pl+" not selected":"")+".\n\nImport the new entries?"))return;
   var n=0;
   for(i=0;i<fresh.length;i++){
     var x=fresh[i],dt=jdate(x.date_journal,x.timezone),ph=[];
