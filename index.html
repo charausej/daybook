@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DayBook</title>
+<title>Daybook</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link rel="manifest" href="manifest.json" />
@@ -70,7 +70,7 @@ h1{font:600 28px/1.1 var(--serif);margin:0;letter-spacing:-.01em}
 .row{display:flex;gap:10px;margin-bottom:12px}
 .row>*{flex:1;min-width:0}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-.sheet input[type=text],.sheet input[type=date],.sheet input[type=time],.sheet textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.sheet input[type=text],.sheet input[type=date],.sheet input[type=time],.sheet input[type=email],.sheet input[type=password],.sheet textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .sheet textarea{min-height:180px;resize:vertical;font:400 18px/1.6 var(--serif)}
 #title{font:600 22px var(--serif)}
 .moods{display:flex;gap:6px}
@@ -81,12 +81,12 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.del{color:var(--danger);margin-right:auto}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}}
-.sync{font-size:12px;color:var(--muted);margin-top:8px}
+.sync{font-size:12px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 .pics img,.thumb img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:var(--soft)}
 .pics span{display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:8px;font-size:15px;color:var(--muted)}
 .photobar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-#pmsg{font-size:13px;color:var(--muted)}
+#pmsg,#amsg{font-size:13px;color:var(--muted)}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 12px}
 .thumb{position:relative}
 .thumb .open{border:0;padding:0;background:none;width:100%;display:block}
@@ -97,26 +97,23 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 @media(max-width:480px){.loc{grid-template-columns:1fr}}
 .map{position:relative;z-index:0;width:100%;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--soft);margin-top:16px}
 #leaf{height:380px;width:100%}
-.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.zoom button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:18px}
-.land{fill:var(--surface);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
-.grat{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}
-.pin{fill:var(--accent);stroke:var(--surface);stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
-.pin.sel{fill:var(--danger)}
 .mapnote{font-size:13px;color:var(--muted);margin:10px 0 16px}
 #results{display:grid;gap:6px}
 #results:not(:empty){margin-bottom:12px}
 .res{text-align:left;padding:9px 12px;border:1px solid var(--line);background:var(--surface);border-radius:10px;font-size:14px}
 .res:hover{border-color:var(--accent)}
-.sync .link{font-size:12px;padding:0 0 0 8px}
+.sync .link{font-size:12px;padding:0 2px}
 .morewrap{text-align:center;margin:24px 0 8px}
+.authsheet{max-width:420px}
+.authsheet h2{font:600 22px var(--serif);margin:0 0 6px}
+.authsub{font-size:14px;color:var(--muted);margin:0 0 16px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="top">
-      <h1>DayBook</h1>
+      <h1>Daybook</h1>
       <div class="tabs" role="group" aria-label="View">
         <button id="tab-timeline" aria-pressed="true">Timeline</button>
         <button id="tab-calendar" aria-pressed="false">Calendar</button>
@@ -127,7 +124,13 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
       <input type="search" id="q" placeholder="Search entries and tags" aria-label="Search entries and tags">
       <button class="chip" id="favf" aria-pressed="false">★ Favorites</button>
     </div>
-    <div class="sync"><span id="sync" role="status"></span><button class="link" id="gd"></button><button class="link" id="imp">Import entries</button><input type="file" id="impf" accept=".json,image/*" multiple hidden></div>
+    <div class="sync">
+      <span id="sync" role="status">Saved on this device</span>
+      <button class="link" id="sb-btn">Sign in to sync</button>
+      <button class="link" id="sb-out" hidden>Sign out</button>
+      <button class="link" id="imp">Import entries</button>
+      <input type="file" id="impf" accept=".json,image/*" multiple hidden>
+    </div>
   </header>
   <main id="main"></main>
 </div>
@@ -141,7 +144,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
     </div>
     <div style="margin-bottom:12px"><label for="title">Title</label><input type="text" id="title" placeholder="Give this day a name"></div>
     <div style="margin-bottom:12px"><label for="body">What happened?</label><textarea id="body" placeholder="Write freely…"></textarea></div>
-    <div class="photobar"><button class="chip" id="addph" disabled>📷 Add photos</button><span id="pmsg"></span><input type="file" id="file" accept="image/*" multiple hidden></div>
+    <div class="photobar"><button class="chip" id="addph">📷 Add photos</button><span id="pmsg"></span><input type="file" id="file" accept="image/*" multiple hidden></div>
     <div class="thumbs" id="thumbs"></div>
     <div class="loc"><div><label for="place">Place</label><input type="text" id="place" placeholder="Type a place, then search"></div><div><label for="coords">Coordinates (latitude, longitude)</label><input type="text" id="coords" placeholder="10.31, 123.89"></div></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;margin:-6px 0 12px"><button class="link" id="findplace" style="padding:0">Search for this place</button><button class="link" id="locate" style="padding:0">Use my current location</button></div>
@@ -158,12 +161,35 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
   </div>
 </div>
 
+<div class="scrim" id="authscrim">
+  <div class="sheet authsheet" role="dialog" aria-modal="true" aria-label="Supabase Sync">
+    <h2>Cloud Sync</h2>
+    <p class="authsub">Sign in with your Supabase account to sync your entries and photos across devices.</p>
+    <div id="cfgbox" style="margin-bottom:12px">
+      <div style="margin-bottom:10px"><label for="sburl">Supabase Project URL</label><input type="text" id="sburl" placeholder="https://your-project.supabase.co"></div>
+      <div><label for="sbkey">Supabase Anon Public Key</label><input type="text" id="sbkey" placeholder="eyJhbGciOi..."></div>
+    </div>
+    <div style="margin-bottom:10px"><label for="aemail">Email</label><input type="email" id="aemail" placeholder="you@example.com" autocomplete="email"></div>
+    <div style="margin-bottom:12px"><label for="apass">Password</label><input type="password" id="apass" placeholder="••••••••" autocomplete="current-password"></div>
+    <div id="amsg"></div>
+    <div class="actions">
+      <button class="btn" id="acancel">Cancel</button>
+      <button class="btn" id="asignup">Create account</button>
+      <button class="btn primary" id="alogin">Sign in</button>
+    </div>
+  </div>
+</div>
+
 <div class="scrim" id="lb"><img alt="Photo"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
+// Optional: paste your new Supabase project credentials here so they are pre-filled on every device
+var DEFAULT_SB_URL = "https://gkqahyhxawmzovkjgvqo.supabase.co";
+var DEFAULT_SB_KEY = "sb_publishable_lZSd-dcjFFWRm4q8ZSsNuA_r65IDYN2";
+
 var KEY="daybook-v2", OLDKEY="daybook-v1", PKEY="daybook-photos", PAGE=50, MOODS=["😞","😕","😐","🙂","😄"], MN=["Rough","Low","Okay","Good","Great"];
 var S={entries:[],view:"timeline",q:"",favOnly:false,cal:new Date(),sel:null,edit:null,mood:null,fav:false,tomb:[],photos:[],mapSel:null,mv:null,limit:PAGE};
 var $=function(s){return document.querySelector(s)};
@@ -171,8 +197,11 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 function pad(n){return String(n).padStart(2,"0")}
 function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
 function load(){
-  try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r)||{};S.entries=o.entries||[];S.tomb=o.tomb||[];return}var r1=localStorage.getItem(OLDKEY);if(r1){S.entries=(JSON.parse(r1)||[]).map(function(e){e.upd=Date.now();e.photos=[];return e});save();return}}catch(e){}
+  try{var r=lsg(KEY);if(r){var o=JSON.parse(r)||{};S.entries=o.entries||[];S.tomb=o.tomb||[];return}var r1=lsg(OLDKEY);if(r1){S.entries=(JSON.parse(r1)||[]).map(function(e){e.upd=Date.now();e.photos=[];return e});save();return}}catch(e){}
   var t=new Date(),d=function(n){var x=new Date(t);x.setDate(x.getDate()-n);return iso(x)};
   S.entries=[
     {id:"s1",date:d(0),time:"08:15",title:"A slow, good morning",body:"Coffee on the balcony before anyone else was awake. I want more mornings like this, with no phone and no plan.",mood:4,tags:["morning","gratitude"],fav:true},
@@ -180,7 +209,7 @@ function load(){
     {id:"s3",date:d(9),time:"19:05",title:"Dinner with family",body:"Everyone crowded around one table and we talked until the plates were cold. Wrote down the stories so I don’t lose them.",mood:4,tags:["family"],fav:true}
   ];S.entries.forEach(function(e){e.sample=true;e.upd=0;e.photos=[]});save();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify({entries:S.entries,tomb:S.tomb}))}catch(e){$("#sync").textContent="Storage is full. Remove some entries to keep saving."}idbSave()}
+function save(){try{lss(KEY,JSON.stringify({entries:S.entries,tomb:S.tomb}))}catch(e){$("#sync").textContent="Storage is full. Remove some entries to keep saving."}idbSave()}
 function fmtDay(s,o){return parse(s).toLocaleDateString(undefined,o)}
 function pics(e){var p=e.photos||[];if(!p.length)return "";return '<div class="pics">'+p.slice(0,3).map(function(id,i){return i===2&&p.length>3?'<span>+'+(p.length-2)+'</span>':'<img loading="lazy" alt="" src="'+esc(P[id]||"")+'">'}).join("")+'</div>'}
 function sorted(list){return list.slice().sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)})}
@@ -267,49 +296,11 @@ function saveEntry(){
   var rec={id:S.edit||("e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),date:$("#date").value||iso(new Date()),time:$("#time").value,title:title,body:body,mood:S.mood,
     tags:$("#tags").value.split(",").map(function(t){return t.trim()}).filter(Boolean),fav:S.fav,photos:S.photos,place:$("#place").value.trim(),lat:ll?ll[0]:null,lng:ll?ll[1]:null,upd:Date.now()};
   if(S.edit){S.entries=S.entries.map(function(e){return e.id===S.edit?rec:e})}else{S.entries.push(rec)}
-  save();closeEditor();render();pushEntry(rec);
+  save();closeEditor();render();sbSoon();
 }
-document.addEventListener("click",function(ev){
-  var t=ev.target.closest("button");if(!t)return;
-  if(t.id==="tab-timeline"){S.view="timeline";S.limit=PAGE;render()}
-  else if(t.id==="tab-calendar"){S.view="calendar";if(!S.sel)S.sel=iso(new Date());render()}
-  else if(t.id==="tab-map"){S.view="map";S.mv=null;render()}
-  else if(t.id==="favf"){S.favOnly=!S.favOnly;S.limit=PAGE;render()}
-  else if(t.id==="more"){S.limit+=PAGE;render()}
-  else if(t.id==="addph"){$("#file").click()}
-  else if(t.id==="imp"){$("#impf").click()}
-  else if(t.id==="gd"){gdClick()}
-  else if(t.id==="locate"){locate()}
-  else if(t.id==="findplace"){findPlace()}
-  else if(t.dataset.res!==undefined){var rs=RES[+t.dataset.res];$("#place").value=rs.display_name.split(", ").slice(0,3).join(", ");$("#coords").value=(+rs.lat).toFixed(5)+", "+(+rs.lon).toFixed(5);$("#results").innerHTML=""}
-  else if(t.id==="zin"){zoom(.5)}else if(t.id==="zout"){zoom(2)}else if(t.id==="zfit"){S.mv=null;drawMap()}
-  else if(t.dataset.rm!==undefined){S.photos.splice(+t.dataset.rm,1);paintPhotos()}
-  else if(t.dataset.ph){$("#lb img").src=P[t.dataset.ph]||"";$("#lb").classList.add("open")}
-  else if(t.id==="new"){openEditor(null,S.view==="calendar"?S.sel:null)}
-  else if(t.id==="addday"){openEditor(null,S.sel)}
-  else if(t.id==="prev"){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()-1,1);render()}
-  else if(t.id==="next"){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+1,1);render()}
-  else if(t.dataset.day){S.sel=t.dataset.day;render()}
-  else if(t.classList.contains("card")){openEditor(t.dataset.id)}
-  else if(t.dataset.m!==undefined){var i=+t.dataset.m;S.mood=S.mood===i?null:i;paintMoods()}
-  else if(t.id==="fav"){S.fav=!S.fav;t.setAttribute("aria-pressed",S.fav)}
-  else if(t.id==="cancel"){closeEditor()}
-  else if(t.id==="save"){saveEntry()}
-  else if(t.id==="del"){
-    if(S.edit&&confirm("Delete this entry? This can’t be undone.")){var did=S.edit;S.entries=S.entries.filter(function(e){return e.id!==did});S.tomb.push({id:did,upd:Date.now()});save();closeEditor();render();pushTomb(did)}
-  }
-});
-$("#scrim").addEventListener("mousedown",function(e){if(e.target.id==="scrim")closeEditor()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeEditor()});
-var qt=null;
-$("#q").addEventListener("input",function(e){var v=e.target.value;clearTimeout(qt);qt=setTimeout(function(){S.q=v;S.view="timeline";S.limit=PAGE;render()},150)});
-var AS=true,COL=null,remote={};
-function setSync(k){var m={off:"Saved in this browser",wait:"Connecting to cloud sync…",ok:"Synced to your account",err:"Sync problem. Changes are kept on this device."};$("#sync").textContent=(k==="ok"?"☁ ":"")+m[k]}
-var P={},GD={cid:"",tok:"",exp:0,tc:null,cb:null,busy:false,last:null,err:false,t:null};
-function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function lss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-GD.cid=lsg("daybook-cid")||"";
-var IDB=null,PSAVED={};
+
+// IndexedDB local photo store
+var P={},IDB=null,PSAVED={};
 function idbLoad(){
   return new Promise(function(res){
     try{var q=indexedDB.open("daybook",1);
@@ -337,60 +328,63 @@ function norm(){
   S.entries.forEach(function(e){e.photos=(e.photos||[]).map(function(p){if(p.indexOf("data:")===0){var id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);P[id]=p;ch=true;return id}return p})});
   if(ch){save();try{if(IDB&&lsg(PKEY))localStorage.removeItem(PKEY)}catch(e){}}
 }
-function gdUI(a){
-  var m,b="Sync now";
-  if(typeof a==="string")m=a;
-  else if(a){m="Couldn\u2019t sync with Google Drive. Changes are kept in this browser.";b="Try again"}
-  else if(GD.last)m="\u2601 Synced with Google Drive";
-  else if(lsg("daybook-gd"))m="Google Drive sync is paused";
-  else{m="Saved in this browser";b="Connect Google Drive"}
-  $("#sync").textContent=m;$("#gd").textContent=b;
-}
-function gdClick(){
-  if(GD.err&&confirm("Having trouble? Select OK to enter a different Google client ID, or Cancel to try again.")){GD.cid="";GD.tc=null;try{localStorage.removeItem("daybook-cid")}catch(e){}}
-  if(!GD.cid){
-    var c=(prompt("Paste your Google OAuth client ID (it ends with .apps.googleusercontent.com)")||"").trim();
-    if(!c)return;GD.cid=c;GD.tc=null;lss("daybook-cid",c);
+
+// Supabase Auth & Sync
+var SB={url:lsg("daybook-sb-url")||DEFAULT_SB_URL,key:lsg("daybook-sb-key")||DEFAULT_SB_KEY,client:null,user:null,busy:false,again:false,t:null};
+
+function sbUI(msg){
+  var b=$("#sb-btn"),out=$("#sb-out");
+  if(SB.user){
+    $("#sync").textContent=msg||("\u2601 Synced ("+SB.user.email+")");
+    b.textContent="Sync now";
+    out.hidden=false;
+  }else{
+    $("#sync").textContent=msg||"Saved on this device";
+    b.textContent="Sign in to sync";
+    out.hidden=true;
   }
-  GD.err=false;gdSync();
 }
-function gtoken(){
-  return new Promise(function(res,rej){
-    if(GD.tok&&Date.now()<GD.exp)return res();
-    if(!window.google||!google.accounts){return rej(new Error("Google sign-in didn\u2019t load"))}
-    GD.cb={res:res,rej:rej};
-    GD.tc=GD.tc||google.accounts.oauth2.initTokenClient({client_id:GD.cid,scope:"https://www.googleapis.com/auth/drive.appdata",
-      callback:function(r){if(r.error){GD.cb.rej(new Error(r.error));return}GD.tok=r.access_token;GD.exp=Date.now()+(r.expires_in-60)*1000;GD.cb.res()},
-      error_callback:function(e){GD.cb.rej(new Error(e.type||"popup"))}});
-    GD.tc.requestAccessToken();
-  });
+
+function getClient(){
+  if(!SB.url||!SB.key||!window.supabase)return null;
+  if(!SB.client)SB.client=window.supabase.createClient(SB.url,SB.key);
+  return SB.client;
 }
-function gfetch(url,opt){
-  opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+GD.tok},opt.headers||{});
-  return fetch(url,opt).then(function(r){if(r.status===401){GD.tok="";throw new Error("auth")}if(!r.ok)throw new Error("http"+r.status);return r});
+
+function openAuth(){
+  $("#sburl").value=SB.url;
+  $("#sbkey").value=SB.key;
+  $("#cfgbox").style.display=(DEFAULT_SB_URL&&DEFAULT_SB_KEY)?"none":"";
+  $("#amsg").textContent="";
+  $("#authscrim").classList.add("open");
+  setTimeout(function(){($("#sburl").value?$("#aemail"):$("#sburl")).focus()},50);
 }
-function glist(){
-  var F={};
-  function pg(tok){
-    return gfetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)"+(tok?"&pageToken="+tok:"")).then(function(r){return r.json()}).then(function(j){
-      (j.files||[]).forEach(function(f){F[f.name]=f.id});
-      return j.nextPageToken?pg(j.nextPageToken):F;
-    });
-  }
-  return pg("");
+function closeAuth(){$("#authscrim").classList.remove("open")}
+
+async function sbAuth(isSignup){
+  var u=$("#sburl").value.trim().replace(/\/+$/,""),k=$("#sbkey").value.trim();
+  var em=$("#aemail").value.trim(),pw=$("#apass").value;
+  if(!u||!k){$("#amsg").textContent="Enter your Supabase Project URL and Anon Key.";return}
+  if(!em||!pw){$("#amsg").textContent="Enter your email and password.";return}
+  if(u!==SB.url||k!==SB.key){SB.url=u;SB.key=k;SB.client=null;lss("daybook-sb-url",u);lss("daybook-sb-key",k)}
+  var c=getClient();
+  if(!c){$("#amsg").textContent="Supabase library failed to load. Check your connection.";return}
+  $("#amsg").textContent=isSignup?"Creating account…":"Signing in…";
+  var res=isSignup?await c.auth.signUp({email:em,password:pw}):await c.auth.signInWithPassword({email:em,password:pw});
+  if(res.error){$("#amsg").textContent=res.error.message;return}
+  if(isSignup&&!res.data.session){$("#amsg").textContent="Account created! Check your email to confirm, then sign in.";return}
+  SB.user=res.data.user;
+  closeAuth();
+  sbSync();
 }
-function gget(id){return gfetch("https://www.googleapis.com/drive/v3/files/"+id+"?alt=media").then(function(r){return r.json()})}
-function pool(items,n,fn){
-  var i=0;
-  function next(){if(i>=items.length)return Promise.resolve();return fn(items[i++]).then(next)}
-  var w=[];for(var k=0;k<Math.min(n,items.length);k++)w.push(next());
-  return Promise.all(w);
+
+async function sbSignOut(){
+  var c=getClient();
+  if(c)await c.auth.signOut();
+  SB.user=null;
+  sbUI();
 }
-function gwrite(name,id,obj){
-  var b="dbx"+Date.now(),meta=id?{}:{name:name,parents:["appDataFolder"]};
-  var body="--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(obj)+"\r\n--"+b+"--";
-  return gfetch("https://www.googleapis.com/upload/drive/v3/files"+(id?"/"+id:"")+"?uploadType=multipart",{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:body});
-}
+
 function mergeIn(rd){
   var ch=false,by={},tb={};
   S.entries.forEach(function(e){by[e.id]=e});
@@ -402,38 +396,127 @@ function mergeIn(rd){
   S.entries=out;S.tomb=Object.keys(tb).map(function(id){return {id:id,upd:tb[id]}});
   return ch;
 }
-function gdSync(){
-  if(!GD.cid)return;
-  if(GD.busy){GD.again=true;return}
-  GD.busy=true;gdUI("Syncing\u2026");
-  var F;
-  gtoken().then(glist).then(function(f){F=f;return F["daybook.json"]?gget(F["daybook.json"]):null}).then(function(rd){
-    rd=rd||{};
+
+function dataUrlToBlob(u){
+  var p=u.split(","),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),n=b.length,a=new Uint8Array(n);
+  while(n--)a[n]=b.charCodeAt(n);
+  return new Blob([a],{type:m});
+}
+
+async function sbSync(){
+  var c=getClient();
+  if(!c||!SB.user)return;
+  if(SB.busy){SB.again=true;return}
+  SB.busy=true;
+  sbUI("Syncing…");
+  try{
+    var uid=SB.user.id;
+    var q=await c.from("daybook_sync").select("entries,tomb").eq("user_id",uid).maybeSingle();
+    if(q.error)throw q.error;
+    var rd=q.data||{entries:[],tomb:[]};
     var ch=mergeIn(rd),rm={},rt={},used={};
     (rd.entries||[]).forEach(function(e){rm[e.id]=e.upd||0});
     (rd.tomb||[]).forEach(function(t){rt[t.id]=t.upd});
-    var need=!F["daybook.json"]||S.entries.some(function(e){return !e.sample&&!(rm[e.id]>=(e.upd||0))})||S.tomb.some(function(t){return !(rt[t.id]>=t.upd)});
+    var need=!q.data||S.entries.some(function(e){return !e.sample&&!(rm[e.id]>=(e.upd||0))})||S.tomb.some(function(t){return !(rt[t.id]>=t.upd)});
+
+    // Sync photos via Supabase Storage bucket 'daybook-photos'
     S.entries.forEach(function(e){(e.photos||[]).forEach(function(id){used[id]=1})});
-    var ids=Object.keys(used),
-      down=ids.filter(function(id){return !P[id]&&F["ph-"+id]}),
-      up=ids.filter(function(id){return P[id]&&!F["ph-"+id]}),
-      n=0,tot=down.length+up.length;
-    function tick(){n++;gdUI("Syncing photos "+n+" of "+tot+"\u2026")}
-    return pool(down,4,function(id){return gget(F["ph-"+id]).then(function(d){P[id]=d;ch=true;tick()})}).then(function(){
-      return pool(up,3,function(id){return gwrite("ph-"+id,null,P[id]).then(tick)});
-    }).then(function(){
-      return need?gwrite("daybook.json",F["daybook.json"]||null,{entries:S.entries.filter(function(e){return !e.sample}),tomb:S.tomb}):null;
-    }).then(function(){save();if(ch)render()});
-  }).then(function(){GD.last=new Date();lss("daybook-gd","1");gdUI()}).catch(function(){GD.err=true;gdUI(new Error("x"))}).then(function(){GD.busy=false;if(GD.again){GD.again=false;gdSoon()}});
+    var ids=Object.keys(used);
+    var listed=await c.storage.from("daybook-photos").list(uid,{limit:1000});
+    var remoteFiles={};
+    if(!listed.error&&listed.data)listed.data.forEach(function(f){remoteFiles[f.name]=1});
+
+    var down=ids.filter(function(id){return !P[id]&&remoteFiles[id+".jpg"]});
+    var up=ids.filter(function(id){return P[id]&&!remoteFiles[id+".jpg"]});
+    var done=0,tot=down.length+up.length;
+
+    for(var i=0;i<down.length;i++){
+      done++;sbUI("Syncing photos "+done+" of "+tot+"…");
+      var dl=await c.storage.from("daybook-photos").download(uid+"/"+down[i]+".jpg");
+      if(!dl.error&&dl.data){P[down[i]]=await toURL(dl.data);ch=true}
+    }
+    for(var j=0;j<up.length;j++){
+      done++;sbUI("Syncing photos "+done+" of "+tot+"…");
+      var blob=dataUrlToBlob(P[up[j]]);
+      await c.storage.from("daybook-photos").upload(uid+"/"+up[j]+".jpg",blob,{contentType:"image/jpeg",upsert:true});
+    }
+
+    if(need){
+      var cleanEntries=S.entries.filter(function(e){return !e.sample});
+      var upRes=await c.from("daybook_sync").upsert({user_id:uid,entries:cleanEntries,tomb:S.tomb,updated_at:new Date().toISOString()});
+      if(upRes.error)throw upRes.error;
+    }
+    save();
+    if(ch)render();
+    sbUI();
+  }catch(err){
+    sbUI("Sync error: "+(err.message||"offline")+". Saved locally.");
+  }finally{
+    SB.busy=false;
+    if(SB.again){SB.again=false;sbSoon()}
+  }
 }
-function gdSoon(){
-  if(!GD.cid||!lsg("daybook-gd"))return;
-  if(GD.tok&&Date.now()<GD.exp){clearTimeout(GD.t);GD.t=setTimeout(gdSync,1500)}
-  else gdUI("Saved here. Select Sync now to upload.");
+
+function sbSoon(){
+  if(!SB.user)return;
+  clearTimeout(SB.t);
+  SB.t=setTimeout(sbSync,1200);
 }
-function pushEntry(){gdSoon()}
-function pushTomb(){gdSoon()}
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&GD.tok&&Date.now()<GD.exp)gdSync()});
+
+async function initSync(){
+  var c=getClient();
+  if(!c){sbUI();return}
+  var s=await c.auth.getSession();
+  if(s.data&&s.data.session){
+    SB.user=s.data.session.user;
+    sbSync();
+  }else{
+    sbUI();
+  }
+}
+
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&SB.user)sbSync()});
+
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("button");if(!t)return;
+  if(t.id==="tab-timeline"){S.view="timeline";S.limit=PAGE;render()}
+  else if(t.id==="tab-calendar"){S.view="calendar";if(!S.sel)S.sel=iso(new Date());render()}
+  else if(t.id==="tab-map"){S.view="map";S.mv=null;render()}
+  else if(t.id==="favf"){S.favOnly=!S.favOnly;S.limit=PAGE;render()}
+  else if(t.id==="more"){S.limit+=PAGE;render()}
+  else if(t.id==="addph"){$("#file").click()}
+  else if(t.id==="imp"){$("#impf").click()}
+  else if(t.id==="sb-btn"){SB.user?sbSync():openAuth()}
+  else if(t.id==="sb-out"){sbSignOut()}
+  else if(t.id==="acancel"){closeAuth()}
+  else if(t.id==="alogin"){sbAuth(false)}
+  else if(t.id==="asignup"){sbAuth(true)}
+  else if(t.id==="locate"){locate()}
+  else if(t.id==="findplace"){findPlace()}
+  else if(t.dataset.res!==undefined){var rs=RES[+t.dataset.res];$("#place").value=rs.display_name.split(", ").slice(0,3).join(", ");$("#coords").value=(+rs.lat).toFixed(5)+", "+(+rs.lon).toFixed(5);$("#results").innerHTML=""}
+  else if(t.dataset.rm!==undefined){S.photos.splice(+t.dataset.rm,1);paintPhotos()}
+  else if(t.dataset.ph){$("#lb img").src=P[t.dataset.ph]||"";$("#lb").classList.add("open")}
+  else if(t.id==="new"){openEditor(null,S.view==="calendar"?S.sel:null)}
+  else if(t.id==="addday"){openEditor(null,S.sel)}
+  else if(t.id==="prev"){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()-1,1);render()}
+  else if(t.id==="next"){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+1,1);render()}
+  else if(t.dataset.day){S.sel=t.dataset.day;render()}
+  else if(t.classList.contains("card")){openEditor(t.dataset.id)}
+  else if(t.dataset.m!==undefined){var i=+t.dataset.m;S.mood=S.mood===i?null:i;paintMoods()}
+  else if(t.id==="fav"){S.fav=!S.fav;t.setAttribute("aria-pressed",S.fav)}
+  else if(t.id==="cancel"){closeEditor()}
+  else if(t.id==="save"){saveEntry()}
+  else if(t.id==="del"){
+    if(S.edit&&confirm("Delete this entry? This can’t be undone.")){var did=S.edit;S.entries=S.entries.filter(function(e){return e.id!==did});S.tomb.push({id:did,upd:Date.now()});save();closeEditor();render();sbSoon()}
+  }
+});
+$("#scrim").addEventListener("mousedown",function(e){if(e.target.id==="scrim")closeEditor()});
+$("#authscrim").addEventListener("mousedown",function(e){if(e.target.id==="authscrim")closeAuth()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeEditor();closeAuth()}});
+var qt=null;
+$("#q").addEventListener("input",function(e){var v=e.target.value;clearTimeout(qt);qt=setTimeout(function(){S.q=v;S.view="timeline";S.limit=PAGE;render()},150)});
+
+// Day One / JSON Import
 function jdate(ms,tz){
   var d=new Date(ms);
   try{var p={};new Intl.DateTimeFormat("en-CA",{timeZone:tz||undefined,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).forEach(function(x){p[x.type]=x.value});return {date:p.year+"-"+p.month+"-"+p.day,time:p.hour+":"+p.minute}}
@@ -448,7 +531,7 @@ async function importFiles(files){
   var js=files.filter(function(f){return /\.json$/i.test(f.name)}),imgs={};
   files.forEach(function(f){if(!/\.json$/i.test(f.name))imgs[f.name]=f});
   if(!js.length){alert("Select the JSON files from your other journal app. You can select the photos in the same step.");return}
-  gdUI("Reading files\u2026");
+  sbUI("Reading files\u2026");
   var items=[],bad=0,i;
   for(i=0;i<js.length;i++){
     try{var o=JSON.parse(await js[i].text());(Array.isArray(o)?o:[o]).forEach(function(x){if(x&&typeof x.date_journal==="number"&&typeof x.text==="string")items.push(x);else bad++})}catch(e){bad++}
@@ -456,13 +539,13 @@ async function importFiles(files){
   var have={},seen={};S.entries.forEach(function(e){have[e.id]=1});
   var fresh=items.filter(function(x){var id="j"+x.id;if(have[id]||seen[id])return false;seen[id]=1;return true});
   var pm=0,pl=0;fresh.forEach(function(x){(x.photos||[]).forEach(function(n){if(imgs[n])pm++;else pl++})});
-  gdUI();
-  if(!fresh.length){alert("Nothing new to import. "+items.length+" entries were found and all are already in DayBook"+(bad?" ("+bad+" files skipped)":"")+".");return}
-  if(!confirm("Found "+items.length+" entries: "+fresh.length+" new, "+(items.length-fresh.length)+" already in DayBook"+(bad?", "+bad+" files skipped":"")+". "+pm+" photos matched"+(pl?", "+pl+" not selected":"")+".\n\nImport the new entries?"))return;
+  sbUI();
+  if(!fresh.length){alert("Nothing new to import. "+items.length+" entries were found and all are already in Daybook"+(bad?" ("+bad+" files skipped)":"")+".");return}
+  if(!confirm("Found "+items.length+" entries: "+fresh.length+" new, "+(items.length-fresh.length)+" already in Daybook"+(bad?", "+bad+" files skipped":"")+". "+pm+" photos matched"+(pl?", "+pl+" not selected":"")+".\n\nImport the new entries?"))return;
   var n=0;
   for(i=0;i<fresh.length;i++){
     var x=fresh[i],dt=jdate(x.date_journal,x.timezone),ph=[];
-    gdUI("Importing "+(i+1)+" of "+fresh.length+"\u2026");
+    sbUI("Importing "+(i+1)+" of "+fresh.length+"\u2026");
     for(var j=0;j<(x.photos||[]).length;j++){
       var f=imgs[x.photos[j]];if(!f)continue;
       try{var pid="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);P[pid]=await toURL(await shrink(f));ph.push(pid)}catch(e){}
@@ -473,10 +556,11 @@ async function importFiles(files){
       fav:!!x.favourite,photos:ph,place:jplace(x.address),lat:ok?x.lat:null,lng:ok?x.lon:null,upd:Date.now()});
     n++;if(n%20===0)save();
   }
-  save();render();gdUI();gdSoon();
+  save();render();sbUI();sbSoon();
   alert("Imported "+n+" entries"+(pl?". "+pl+" photos weren\u2019t selected, so those entries have no picture":"")+".");
 }
-function initSync(){gdUI()}
+
+// Location & Photos
 function parseLL(s){s=(s||"").trim();if(!s)return null;var p=s.split(/[,\s]+/).map(Number);if(p.length!==2||p.some(isNaN)||Math.abs(p[0])>90||Math.abs(p[1])>180)return null;return p}
 var RES=[];
 function findPlace(){
@@ -495,20 +579,21 @@ function locate(){
 }
 function paintPhotos(){
   $("#thumbs").innerHTML=S.photos.map(function(id,i){return '<div class="thumb"><button class="open" data-ph="'+esc(id)+'" aria-label="View photo"><img alt="" src="'+esc(P[id]||"")+'"></button><button class="rm" data-rm="'+i+'" aria-label="Remove photo">×</button></div>'}).join("");
-  var b=$("#addph");b.disabled=!AS;b.title=AS?"":"Photo upload isn’t available in this view";
 }
 function toURL(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsDataURL(b)})}
 function shrink(f){
   return createImageBitmap(f).then(function(bm){var s=Math.min(1,1000/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return new Promise(function(res){c.toBlob(function(b){res(b||f)},"image/jpeg",.72)})}).catch(function(){return f});
 }
 async function addPhotos(files){
-  if(!AS)return;var fail=0;
+  var fail=0;
   for(var i=0;i<files.length;i++){
     $("#pmsg").textContent="Uploading "+(i+1)+" of "+files.length+"…";
     try{var pid="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);P[pid]=await toURL(await shrink(files[i]));S.photos.push(pid);paintPhotos()}catch(e){fail++}
   }
   $("#pmsg").textContent=fail?fail+" photo"+(fail>1?"s":"")+" couldn’t be added. Use JPG, PNG or WebP.":"";
 }
+
+// Map
 var LM=null,MK={};
 function cssv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function pinsList(){return S.entries.filter(function(e){return e.lat!=null&&e.lng!=null})}
@@ -536,10 +621,12 @@ function drawMap(){
   setTimeout(function(){LM.invalidateSize()},0);
   mapCard();
 }
+
 $("#file").addEventListener("change",function(e){addPhotos(e.target.files);e.target.value=""});
 $("#lb").addEventListener("click",function(){$("#lb").classList.remove("open")});
 $("#place").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();findPlace()}});
 $("#impf").addEventListener("change",function(e){importFiles([].slice.call(e.target.files));e.target.value=""});
+
 load();render();idbLoad().then(function(){norm();render();initSync()});
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js")}
 })();
