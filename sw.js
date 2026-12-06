@@ -1,4 +1,4 @@
-const CACHE = 'daybook-v6';
+const CACHE = 'daybook-v7';
 const SHELL = ['./', './index.html', './manifest.json', './favicon.ico'];
 
 self.addEventListener('install', e => {
