@@ -107,6 +107,9 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .authsheet{max-width:420px}
 .authsheet h2{font:600 22px var(--serif);margin:0 0 6px}
 .authsub{font-size:14px;color:var(--muted);margin:0 0 16px}
+.gbtn{width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.divider{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:4px 0 12px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -169,6 +172,11 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
       <div style="margin-bottom:10px"><label for="sburl">Supabase Project URL</label><input type="text" id="sburl" placeholder="https://your-project.supabase.co"></div>
       <div><label for="sbkey">Supabase Anon Public Key</label><input type="text" id="sbkey" placeholder="eyJhbGciOi..."></div>
     </div>
+    <button type="button" class="btn gbtn" id="agoogle">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span>Continue with Google</span>
+    </button>
+    <div class="divider">or use email</div>
     <div style="margin-bottom:10px"><label for="aemail">Email</label><input type="email" id="aemail" placeholder="you@example.com" autocomplete="email"></div>
     <div style="margin-bottom:12px"><label for="apass">Password</label><input type="password" id="apass" placeholder="••••••••" autocomplete="current-password"></div>
     <div id="amsg"></div>
@@ -186,7 +194,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
-// Optional: paste your new Supabase project credentials here so they are pre-filled on every device
+// Paste your new Supabase project credentials below
 var DEFAULT_SB_URL = "https://gkqahyhxawmzovkjgvqo.supabase.co";
 var DEFAULT_SB_KEY = "sb_publishable_lZSd-dcjFFWRm4q8ZSsNuA_r65IDYN2";
 
@@ -361,6 +369,19 @@ function openAuth(){
 }
 function closeAuth(){$("#authscrim").classList.remove("open")}
 
+async function sbGoogle(){
+  var u=$("#sburl").value.trim().replace(/\/+$/,""),k=$("#sbkey").value.trim();
+  if(u&&k&&(u!==SB.url||k!==SB.key)){SB.url=u;SB.key=k;SB.client=null;lss("daybook-sb-url",u);lss("daybook-sb-key",k)}
+  var c=getClient();
+  if(!c){$("#amsg").textContent="Supabase library failed to load or URL/Key is missing.";return}
+  $("#amsg").textContent="Redirecting to Google…";
+  var res=await c.auth.signInWithOAuth({
+    provider:"google",
+    options:{redirectTo:window.location.origin+window.location.pathname}
+  });
+  if(res.error)$("#amsg").textContent=res.error.message;
+}
+
 async function sbAuth(isSignup){
   var u=$("#sburl").value.trim().replace(/\/+$/,""),k=$("#sbkey").value.trim();
   var em=$("#aemail").value.trim(),pw=$("#apass").value;
@@ -466,6 +487,16 @@ function sbSoon(){
 async function initSync(){
   var c=getClient();
   if(!c){sbUI();return}
+  c.auth.onAuthStateChange(function(_ev,session){
+    if(session&&session.user){
+      var changed=!SB.user||SB.user.id!==session.user.id;
+      SB.user=session.user;
+      if(changed)sbSync();
+    }else{
+      SB.user=null;
+      sbUI();
+    }
+  });
   var s=await c.auth.getSession();
   if(s.data&&s.data.session){
     SB.user=s.data.session.user;
@@ -489,6 +520,7 @@ document.addEventListener("click",function(ev){
   else if(t.id==="sb-btn"){SB.user?sbSync():openAuth()}
   else if(t.id==="sb-out"){sbSignOut()}
   else if(t.id==="acancel"){closeAuth()}
+  else if(t.id==="agoogle"){sbGoogle()}
   else if(t.id==="alogin"){sbAuth(false)}
   else if(t.id==="asignup"){sbAuth(true)}
   else if(t.id==="locate"){locate()}
